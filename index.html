@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriCost Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#8b5cf6;--primary-rgb:139,92,246;
+  --cyan:#06b6d4;--cyan-rgb:6,182,212;
+  --pink:#ec4899;--pink-rgb:236,72,153;
+  --emerald:#10b981;--emerald-rgb:16,185,129;
+  --amber:#f59e0b;--amber-rgb:245,158,11;
+  --red:#ef4444;
+  --bg:#07070f;
+  --card:rgba(255,255,255,0.025);
+  --card-border:rgba(255,255,255,0.06);
+  --input-bg:rgba(255,255,255,0.04);
+  --input-border:rgba(255,255,255,0.08);
+  --text:#f8fafc;
+  --text-dim:rgba(255,255,255,0.55);
+  --text-muted:rgba(255,255,255,0.3);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+canvas#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+canvas#confettiCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:100;pointer-events:none}
+.app{position:relative;z-index:10;max-width:520px;margin:0 auto;padding:24px 16px 80px}
+.header{text-align:center;padding:28px 0 24px}
+.logo{font-size:48px;margin-bottom:10px;display:inline-block;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 25px rgba(var(--primary-rgb),0.4))}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+.header h1{
+  font-size:1.8rem;font-weight:900;letter-spacing:-0.04em;
+  background:linear-gradient(135deg,var(--primary),var(--cyan),var(--pink),var(--primary));
+  background-size:300% 300%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:gradient-shift 5s ease-in-out infinite;
+}
+@keyframes gradient-shift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.header p{color:var(--text-muted);font-size:0.88rem;margin-top:6px;font-weight:400}
+.card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:24px;padding:32px 24px;
+  backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);
+  position:relative;overflow:hidden;
+  transition:transform 0.4s cubic-bezier(.4,0,.2,1),box-shadow 0.4s cubic-bezier(.4,0,.2,1);
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);
+}
+.card::after{
+  content:'';position:absolute;inset:0;border-radius:24px;
+  background:radial-gradient(ellipse at 30% 0%,rgba(var(--primary-rgb),0.06),transparent 60%);
+  pointer-events:none;
+}
+.input-group{margin-bottom:18px}
+.input-label{
+  display:flex;align-items:center;gap:7px;margin-bottom:8px;
+  font-size:0.75rem;font-weight:600;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:0.1em;
+}
+.input-label .icon{font-size:0.95rem}
+.input-wrapper{position:relative}
+.input-wrapper input{
+  width:100%;padding:15px 65px 15px 18px;
+  background:var(--input-bg);border:1.5px solid var(--input-border);
+  border-radius:14px;color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:500;
+  outline:none;transition:all 0.35s cubic-bezier(.4,0,.2,1);
+}
+.input-wrapper input:focus{
+  border-color:var(--primary);background:rgba(var(--primary-rgb),0.04);
+  box-shadow:0 0 0 4px rgba(var(--primary-rgb),0.1),0 0 30px rgba(var(--primary-rgb),0.06);
+}
+.input-wrapper input::placeholder{color:var(--text-muted);font-family:'Inter',sans-serif;font-weight:400;font-size:0.88rem}
+.input-wrapper .suffix{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  color:var(--text-muted);font-size:0.78rem;font-weight:600;
+  font-family:'JetBrains Mono',monospace;pointer-events:none;
+  transition:color 0.3s;
+}
+.input-wrapper input:focus~.suffix{color:var(--primary)}
+.name-input input{padding-right:18px;font-family:'Inter',sans-serif}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type="number"]{-moz-appearance:textfield}
+.calc-btn{
+  width:100%;padding:17px 24px;margin-top:10px;
+  background:linear-gradient(135deg,var(--primary),#7c3aed,#6d28d9);
+  border:none;border-radius:14px;color:#fff;
+  font-family:'Inter',sans-serif;font-size:1rem;font-weight:700;
+  letter-spacing:0.02em;cursor:pointer;position:relative;overflow:hidden;
+  transition:all 0.35s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 4px 20px rgba(var(--primary-rgb),0.25);
+}
+.calc-btn span{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px}
+.error-msg{
+  text-align:center;color:var(--red);font-size:0.82rem;font-weight:500;
+  margin-top:14px;opacity:0;transform:translateY(-6px);
+  transition:all 0.35s cubic-bezier(.4,0,.2,1);pointer-events:none;
+}
+.error-msg.show{opacity:1;transform:translateY(0)}
+.result-panel{
+  margin-top:28px;max-height:0;overflow:hidden;opacity:0;
+  transition:max-height 0.7s cubic-bezier(.4,0,.2,1),opacity 0.5s ease 0.1s;
+}
+.result-panel.show{max-height:800px;opacity:1}
+.result-divider{height:1px;background:linear-gradient(90deg,transparent,var(--card-border),transparent);margin-bottom:28px}
+.result-main{text-align:center;margin-bottom:20px;position:relative}
+.result-main .label{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.13em;color:var(--text-muted);font-weight:600;margin-bottom:8px}
+.result-main .price{
+  font-family:'JetBrains Mono',monospace;font-size:3.2rem;font-weight:700;
+  background:linear-gradient(135deg,var(--primary),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1.1;
+}
+.result-main .currency{font-size:1.4rem;opacity:0.7}
+.value-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 14px;
+  border-radius:20px;font-size:0.72rem;font-weight:600;margin-top:10px;
+  letter-spacing:0.03em;
+}
+.value-badge.excellent{background:rgba(var(--emerald-rgb),0.1);color:var(--emerald)}
+.value-badge.good{background:rgba(var(--cyan-rgb),0.1);color:var(--cyan)}
+.value-badge.average{background:rgba(var(--amber-rgb),0.1);color:var(--amber)}
+.value-badge.expensive{background:rgba(249,115,22,0.1);color:#f97316}
+.value-badge.very-expensive{background:rgba(239,68,68,0.1);color:var(--red)}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
+.stat-card{
+  background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.04);
+  border-radius:14px;padding:14px 12px;text-align:center;
+}
+.stat-card .si{font-size:1.3rem;margin-bottom:4px}
+.stat-card .sv{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:600;color:var(--text);margin-bottom:2px}
+.stat-card .sl{font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:500;line-height:1.3}
+.monthly-box{
+  background:linear-gradient(135deg,rgba(var(--pink-rgb),0.07),rgba(var(--primary-rgb),0.07));
+  border:1px solid rgba(var(--pink-rgb),0.12);border-radius:14px;
+  padding:18px;text-align:center;margin-bottom:20px;
+}
+.monthly-box .mb-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);font-weight:600;margin-bottom:6px}
+.monthly-box .mb-row{display:flex;justify-content:center;gap:24px}
+.monthly-box .mb-item{text-align:center}
+.monthly-box .mb-val{font-family:'JetBrains Mono',monospace;font-size:1.15rem;font-weight:700;color:var(--pink)}
+.monthly-box .mb-sub{font-size:0.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px}
+.compare-btn{
+  width:100%;padding:14px;
+  background:rgba(var(--emerald-rgb),0.07);
+  border:1.5px solid rgba(var(--emerald-rgb),0.18);
+  border-radius:12px;color:var(--emerald);
+  font-family:'Inter',sans-serif;font-size:0.88rem;font-weight:600;
+  cursor:pointer;
+}
+.comparison-section{margin-top:24px;opacity:0;transform:translateY(25px);transition:all 0.6s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.comparison-section.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-header h2{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.clear-btn{
+  background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.15);
+  border-radius:8px;color:#ef4444;font-size:0.7rem;font-weight:600;
+  padding:6px 12px;cursor:pointer;font-family:'Inter',sans-serif;
+}
+.compare-item{
+  background:rgba(255,255,255,0.02);border:1px solid var(--card-border);
+  border-radius:16px;padding:16px 18px;margin-bottom:10px;
+}
+.compare-item.best{border-color:rgba(var(--emerald-rgb),0.25);background:rgba(var(--emerald-rgb),0.025)}
+.ci-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-right:28px}
+.ci-name{font-weight:600;font-size:0.9rem;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.badge-best{
+  background:linear-gradient(135deg,var(--emerald),#059669);color:#fff;
+  font-size:0.58rem;font-weight:700;padding:3px 9px;border-radius:20px;
+  text-transform:uppercase;letter-spacing:0.06em;
+}
+.ci-price{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1rem;color:var(--primary)}
+.ci-bar{height:6px;background:rgba(255,255,255,0.04);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.ci-bar-fill{height:100%;border-radius:3px;transition:width 0.9s cubic-bezier(.4,0,.2,1);width:0%}
+.ci-meta{display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);flex-wrap:wrap;gap:4px}
+.savings-banner{
+  background:linear-gradient(135deg,rgba(var(--emerald-rgb),0.08),rgba(var(--cyan-rgb),0.08));
+  border:1px solid rgba(var(--emerald-rgb),0.12);border-radius:12px;
+  padding:14px;text-align:center;margin-top:6px;margin-bottom:4px;
+  font-size:0.8rem;color:var(--emerald);font-weight:600;
+}
+@media(max-width:480px){
+  .app{padding:12px 10px 50px}
+  .card{padding:24px 16px;border-radius:20px}
+  .result-main .price{font-size:2.5rem}
+  .header h1{font-size:1.45rem}
+  .stats-grid{gap:8px}
+  .stat-card{padding:12px 8px}
+  .stat-card .sv{font-size:0.9rem}
+  .monthly-box .mb-row{gap:16px}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <header class="header">
+    <div class="logo">⚡</div>
+    <h1>NutriCost Pro</h1>
+    <p>Koliko te hrana stvarno košta?</p>
+  </header>
+
+  <div class="card" id="mainCard">
+    <div class="input-group">
+      <div class="input-label"><span class="icon">📝</span><span>Naziv namirnice</span></div>
+      <div class="input-wrapper name-input">
+        <input type="text" id="foodName" placeholder="npr. Pirinač, Piletina, Jaja...">
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-label"><span class="icon">🔥</span><span>Kalorije na 100g</span></div>
+      <div class="input-wrapper">
+        <input type="number" id="calsPer100" placeholder="0" step="any" min="0" inputmode="decimal">
+        <span class="suffix">kcal</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-label"><span class="icon">⚖️</span><span>Gramatura proizvoda</span></div>
+      <div class="input-wrapper">
+        <input type="number" id="weight" placeholder="0" step="any" min="0" inputmode="decimal">
+        <span class="suffix">g</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-label"><span class="icon">💰</span><span>Cijena proizvoda</span></div>
+      <div class="input-wrapper">
+        <input type="number" id="price" placeholder="0.00" step="any" min="0" inputmode="decimal">
+        <span class="suffix">KM</span>
+      </div>
+    </div>
+
+    <button class="calc-btn" id="calcBtn"><span>Izračunaj ⚡</span></button>
+    <p class="error-msg" id="errorMsg">Unesi kalorije, gramažu i cijenu</p>
+
+    <div class="result-panel" id="resultPanel">
+      <div class="result-divider"></div>
+      <div class="result-main">
+        <div class="label">Cijena za 2000 kcal</div>
+        <div class="price"><span id="resultPrice">0.00</span><span class="currency"> KM</span></div>
+        <div class="value-badge" id="valueBadge"><span id="valueText">—</span></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="si">📦</div><div class="sv" id="statTotal">—</div><div class="sl">kcal u pakovanju</div></div>
+        <div class="stat-card"><div class="si">🍽️</div><div class="sv" id="statGrams">—</div><div class="sl">grama za 2000kcal</div></div>
+        <div class="stat-card"><div class="si">💎</div><div class="sv" id="statPer100">—</div><div class="sl">cijena / 100 kcal</div></div>
+        <div class="stat-card"><div class="si">📦</div><div class="sv" id="statPkg">—</div><div class="sl">pakovanja za 2000kcal</div></div>
+      </div>
+
+      <div class="monthly-box">
+        <div class="mb-label">📅 Ako jedeš samo ovo — trošak</div>
+        <div class="mb-row">
+          <div class="mb-item"><div class="mb-val" id="costDay">—</div><div class="mb-sub">dnevno</div></div>
+          <div class="mb-item"><div class="mb-val" id="costWeek">—</div><div class="mb-sub">sedmično</div></div>
+          <div class="mb-item"><div class="mb-val" id="costMonth">—</div><div class="mb-sub">mjesečno</div></div>
+        </div>
+      </div>
+
+      <button class="compare-btn" id="compareBtn"><span>📊</span> Dodaj u poređenje</button>
+    </div>
+  </div>
+
+  <div class="comparison-section" id="compSection">
+    <div class="card">
+      <div class="section-header">
+        <h2>📊 Poređenje</h2>
+        <button class="clear-btn" id="clearBtn">Obriši sve</button>
+      </div>
+      <div id="compareList"></div>
+      <div id="savingsBanner"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const bgC=document.getElementById('bgCanvas');
+const bgX=bgC.getContext('2d');
+function resizeBg(){bgC.width=innerWidth;bgC.height=innerHeight}
+resizeBg();addEventListener('resize',resizeBg);
+
+class Orb{
+  constructor(){this.init()}
+  init(){
+    this.x=Math.random()*bgC.width;
+    this.y=Math.random()*bgC.height;
+    this.r=Math.random()*280+140;
+    this.vx=(Math.random()-0.5)*0.35;
+    this.vy=(Math.random()-0.5)*0.35;
+    const p=[[139,92,246],[6,182,212],[236,72,153],[16,185,129],[245,158,11]];
+    this.c=p[Math.floor(Math.random()*p.length)];
+    this.bo=Math.random()*0.09+0.03;
+    this.ph=Math.random()*Math.PI*2;
+  }
+  update(t){
+    this.x+=this.vx;this.y+=this.vy;
+    this.o=this.bo+Math.sin(t*0.0008+this.ph)*0.025;
+    if(this.x<-this.r*2)this.x=bgC.width+this.r;
+    if(this.x>bgC.width+this.r*2)this.x=-this.r;
+    if(this.y<-this.r*2)this.y=bgC.height+this.r;
+    if(this.y>bgC.height+this.r*2)this.y=-this.r;
+  }
+  draw(){
+    const g=bgX.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r);
+    g.addColorStop(0,`rgba(${this.c},${this.o})`);
+    g.addColorStop(1,`rgba(${this.c},0)`);
+    bgX.fillStyle=g;
+    bgX.fillRect(this.x-this.r,this.y-this.r,this.r*2,this.r*2);
+  }
+}
+const orbs=Array.from({length:5},()=>new Orb);
+function animBg(t){bgX.clearRect(0,0,bgC.width,bgC.height);orbs.forEach(o=>{o.update(t);o.draw()});requestAnimationFrame(animBg)}
+requestAnimationFrame(animBg);
+
+let lastResult=null;
+let items=[];
+
+function animCount(el,target,dur=800,sfx='',dec=2){
+  const start=performance.now();
+  (function tick(now){
+    const p=Math.min((now-start)/dur,1);
+    const e=1-Math.pow(1-p,3);
+    el.textContent=(target*e).toFixed(dec)+sfx;
+    if(p<1)requestAnimationFrame(tick);
+  })(start);
+}
+
+function getValueRating(p){
+  if(p<=2)return{cls:'excellent',txt:'Izuzetna vrijednost 🏆'};
+  if(p<=4)return{cls:'good',txt:'Dobra vrijednost 👍'};
+  if(p<=7)return{cls:'average',txt:'Prosječna cijena 🤷'};
+  if(p<=12)return{cls:'expensive',txt:'Skupo 💸'};
+  return{cls:'very-expensive',txt:'Veoma skupo 🔥'};
+}
+
+document.getElementById('calcBtn').addEventListener('click',calculate);
+
+function calculate(){
+  const cal=parseFloat(document.getElementById('calsPer100').value);
+  const wt=parseFloat(document.getElementById('weight').value);
+  const pr=parseFloat(document.getElementById('price').value);
+  const err=document.getElementById('errorMsg');
+  const res=document.getElementById('resultPanel');
+
+  err.classList.remove('show');
+
+  if(!cal||!wt||!pr||cal<=0||wt<=0||pr<=0){
+    err.classList.add('show');res.classList.remove('show');return;
+  }
+
+  const totalCal=(cal/100)*wt;
+  const grams2k=(2000/cal)*100;
+  const price2k=(pr/totalCal)*2000;
+  const per100=(pr/totalCal)*100;
+  const pkgs=grams2k/wt;
+
+  lastResult={
+    name:document.getElementById('foodName').value.trim()||'Namirnica '+(items.length+1),
+    cal,wt,pr,totalCal,grams2k,price2k,per100,pkgs
+  };
+
+  res.classList.add('show');
+
+  animCount(document.getElementById('resultPrice'),price2k,1000,'',2);
+  animCount(document.getElementById('statTotal'),totalCal,800,'',0);
+  animCount(document.getElementById('statGrams'),grams2k,800,'g',0);
+  animCount(document.getElementById('statPer100'),per100,800,' KM',2);
+  animCount(document.getElementById('statPkg'),pkgs,800,'x',1);
+  animCount(document.getElementById('costDay'),price2k,900,' KM',2);
+  animCount(document.getElementById('costWeek'),price2k*7,900,' KM',2);
+  animCount(document.getElementById('costMonth'),price2k*30,1000,' KM',2);
+
+  const vr=getValueRating(price2k);
+  const badge=document.getElementById('valueBadge');
+  badge.className='value-badge '+vr.cls;
+  document.getElementById('valueText').textContent=vr.txt;
+}
+
+document.getElementById('compareBtn').addEventListener('click',()=>{
+  if(!lastResult)return;
+  items.push({id:Date.now(),...lastResult});
+  render();
+});
+
+document.getElementById('clearBtn').addEventListener('click',()=>{
+  items=[];render();
+});
+
+function render(){
+  const sec=document.getElementById('compSection');
+  const list=document.getElementById('compareList');
+  const banner=document.getElementById('savingsBanner');
+
+  if(!items.length){sec.classList.remove('show');list.innerHTML='';banner.innerHTML='';return}
+  sec.classList.add('show');
+
+  const maxP=Math.max(...items.map(i=>i.price2k));
+  const minP=Math.min(...items.map(i=>i.price2k));
+
+  list.innerHTML=items.map(item=>{
+    const best=item.price2k===minP&&items.length>1;
+    const barW=maxP>0?(item.price2k/maxP)*100:50;
+    return`<div class="compare-item${best?' best':''}">
+      <div class="ci-header">
+        <div class="ci-name">${item.name}${best?' <span class="badge-best">Najjeftinije</span>':''}</div>
+        <div class="ci-price">${item.price2k.toFixed(2)} KM</div>
+      </div>
+      <div class="ci-bar"><div class="ci-bar-fill" style="background:#8b5cf6;width:${barW}%"></div></div>
+      <div class="ci-meta">
+        <span>${item.cal} kcal/100g · ${item.wt}g · ${item.pr} KM</span>
+        <span>${(item.price2k*30).toFixed(0)} KM/mj</span>
+      </div>
+    </div>`
+  }).join('');
+
+  if(items.length>=2){
+    const diff=maxP-minP;
+    const pct=((diff/maxP)*100).toFixed(0);
+    const cheapest=items.find(i=>i.price2k===minP).name;
+    const expensive=items.find(i=>i.price2k===maxP).name;
+    banner.innerHTML=`<div class="savings-banner">👑 ${cheapest} je ${pct}% jeftinije od ${expensive}<br><span>Ušteda: ${diff.toFixed(2)} KM dnevno · ${(diff*30).toFixed(2)} KM mjesečno</span></div>`;
+  }else{
+    banner.innerHTML='';
+  }
+}
+</script>
+</body>
+</html>
